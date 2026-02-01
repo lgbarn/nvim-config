@@ -514,7 +514,6 @@ require('lazy').setup({
         'isort', -- Python import sorter
         'eslint_d', -- JS/TS linter (fast daemon)
         'pylint', -- Python linter
-        'terraform_fmt', -- Terraform formatter
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
