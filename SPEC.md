@@ -19,9 +19,8 @@
 10. [UI & UX](#ui--ux)
 11. [Session Management](#session-management)
 12. [Known Concerns](#known-concerns)
-13. [Cleanup Candidates](#cleanup-candidates)
+13. [Cleanup Log](#cleanup-log)
 14. [Maintenance](#maintenance)
-15. [Learning Resources](#learning-resources)
 
 ---
 
@@ -29,7 +28,7 @@
 
 ### Purpose
 
-This Neovim configuration provides a modern, AI-assisted development environment optimized for Infrastructure/DevOps work, including:
+This Neovim configuration provides a modern development environment optimized for Infrastructure/DevOps work, including:
 
 - Terraform/OpenTofu infrastructure code
 - Python scripting and automation
@@ -39,7 +38,7 @@ This Neovim configuration provides a modern, AI-assisted development environment
 
 ### Philosophy
 
-- **AI-First Development**: Claude Code for architecture and complex tasks; Copilot for inline completions
+- **AI-Assisted Development**: Claude Code for architecture, multi-file refactoring, and complex tasks
 - **Modal Awareness**: Statusline colors are the primary visual indicator for current mode
 - **Per-Plugin Organization**: Each plugin has its own configuration file for easy maintenance
 - **Lazy Loading**: Maximize startup performance through event-based plugin loading
@@ -59,7 +58,7 @@ This Neovim configuration provides a modern, AI-assisted development environment
 
 | Dependency | Required | Notes |
 |------------|----------|-------|
-| Neovim | >= 0.10 | Supports both 0.10 (stable) and 0.11 (nightly) |
+| Neovim | >= 0.10 | Supports both 0.10 (stable) and 0.11+ |
 | Nerd Font | **Yes** | Hard requirement for icons/glyphs |
 | Git | Yes | Version control integration |
 | Node.js | Yes | For prettier, eslint_d, and LSP servers |
@@ -72,13 +71,11 @@ This Neovim configuration provides a modern, AI-assisted development environment
 | Tool | Purpose |
 |------|---------|
 | stylua | Lua formatting |
-| lua_ls | Lua LSP |
 | prettier | JS/TS/Web formatting |
-| eslint_d | JS/TS linting |
 | black | Python formatting |
 | isort | Python import sorting |
+| eslint_d | JS/TS linting |
 | pylint | Python linting |
-| terraform_fmt | Terraform formatting |
 
 ---
 
@@ -88,220 +85,151 @@ This Neovim configuration provides a modern, AI-assisted development environment
 
 ```
 ~/.config/nvim/
-├── init.lua                    # Main configuration (~627 lines)
-├── lazy-lock.json              # Plugin version lock file
-├── SPEC.md                     # This specification
-└── lua/
-    ├── custom/
-    │   └── plugins/            # 29 individual plugin configs
-    │       ├── init.lua        # Loads plenary.nvim
-    │       ├── ai.lua          # Avante + Copilot
-    │       ├── alpha.lua       # Dashboard
-    │       ├── autopairs.lua   # Auto-pairing
-    │       ├── auto-session.lua # Session persistence
-    │       ├── bufferline.lua  # Buffer tabs
-    │       ├── claudecode.lua  # Claude Code AI
-    │       ├── colorscheme.lua # TokyoNight theme
-    │       ├── comment.lua     # Commenting
-    │       ├── dressing.lua    # UI enhancements
-    │       ├── flash.lua       # Motion/jumping
-    │       ├── formatting.lua  # conform.nvim
-    │       ├── gitsigns.lua    # Git integration
-    │       ├── grug-far.lua    # Search & replace
-    │       ├── indent-blankline.lua # Indent guides
-    │       ├── lazygit.lua     # LazyGit integration
-    │       ├── linting.lua     # nvim-lint
-    │       ├── lualine.lua     # Statusline
-    │       ├── noice.lua       # Modern UI
-    │       ├── nvim-cmp.lua    # Completion
-    │       ├── oil.lua         # File explorer (buffer-based)
-    │       ├── precommit.lua   # Pre-commit hooks
-    │       ├── snacks.lua      # Terminal utilities
-    │       ├── telescope.lua   # Fuzzy finder
-    │       ├── todo-comments.lua # TODO highlighting
-    │       ├── treesitter.lua  # Syntax parsing
-    │       ├── trouble.lua     # Diagnostics list
-    │       ├── vim-maximizer.lua # Split maximizing
-    │       └── which-key.lua   # Keybinding help
-    └── kickstart/
-        └── plugins/
-            └── debug.lua       # nvim-dap debugging
++-- init.lua                    # Core config: options, keymaps, autocommands, LSP, lazy.nvim
++-- lazy-lock.json              # Plugin version lock file
++-- SPEC.md                     # This specification
++-- lua/
+    +-- custom/
+    |   +-- plugins/            # 23 files (init.lua + 22 plugin configs)
+    |       +-- init.lua        # Loads plenary.nvim
+    |       +-- auto-session.lua # persistence.nvim session management
+    |       +-- autopairs.lua   # Auto-pairing
+    |       +-- blink-cmp.lua   # Completion engine (blink.cmp)
+    |       +-- bufferline.lua  # Buffer/tab line
+    |       +-- claudecode.lua  # Claude Code AI
+    |       +-- colorscheme.lua # TokyoNight theme
+    |       +-- comment.lua     # Commenting (ts-comments + Comment.nvim)
+    |       +-- flash.lua       # Motion/jumping
+    |       +-- formatting.lua  # conform.nvim
+    |       +-- gitsigns.lua    # Git integration
+    |       +-- grug-far.lua    # Search & replace
+    |       +-- linting.lua     # nvim-lint
+    |       +-- lualine.lua     # Statusline
+    |       +-- oil.lua         # File explorer (buffer-based)
+    |       +-- precommit.lua   # Pre-commit hooks
+    |       +-- snacks.lua      # Dashboard, indent, input, lazygit, notifier, terminal
+    |       +-- telescope.lua   # Fuzzy finder
+    |       +-- todo-comments.lua # TODO highlighting
+    |       +-- treesitter.lua  # Syntax parsing
+    |       +-- trouble.lua     # Diagnostics list
+    |       +-- vim-maximizer.lua # Split maximizing
+    |       +-- which-key.lua   # Keybinding help
+    +-- kickstart/
+        +-- plugins/
+            +-- debug.lua       # nvim-dap debugging
 ```
 
-### Rationale: Per-Plugin Organization
-
-Each plugin has its own file because:
-
-1. **Easy to remove**: Delete one file to remove a plugin completely
-2. **Clear ownership**: Each file is self-contained with all related config
-3. **Reduces merge conflicts**: Changes to one plugin don't affect others
-4. **Lazy.nvim compatible**: `{ import = 'custom.plugins' }` auto-loads all
-
 ### Plugin Manager: lazy.nvim
-
-**Why lazy.nvim:**
-- Modern, fast plugin manager with built-in lazy loading
-- Excellent UI for plugin management (`:Lazy`)
-- Automatic dependency resolution
-- Lockfile for reproducible installs
 
 **Loading Strategies Used:**
 
 | Strategy | Example | Use Case |
 |----------|---------|----------|
 | `event` | `BufReadPre` | Load when file opened |
-| `cmd` | `LazyGit` | Load on command |
+| `event` | `VeryLazy` | Load after startup (bufferline, which-key, flash) |
+| `cmd` | `ClaudeCode` | Load on command |
 | `keys` | `<leader>lg` | Load on keypress |
 | `ft` | `lua` | Load for filetype |
-| `VeryLazy` | which-key | Load after startup |
-| `priority` | colorscheme | Load early |
+| `priority` | colorscheme, snacks | Load early |
 
 ---
 
 ## Plugin Ecosystem
 
-### Complete Plugin List (~55 plugins)
+### Plugin Summary
 
 #### Core
 
-| Plugin | Purpose | Rationale |
-|--------|---------|-----------|
-| lazy.nvim | Plugin manager | Modern, fast, lazy-loading |
-| plenary.nvim | Utility library | Required by many plugins |
-| nvim-web-devicons | File icons | Visual file type indicators |
+| Plugin | Purpose |
+|--------|---------|
+| lazy.nvim | Plugin manager |
+| plenary.nvim | Utility library |
+| nvim-web-devicons | File icons |
 
 #### LSP & Completion
 
-| Plugin | Purpose | Rationale |
-|--------|---------|-----------|
-| nvim-lspconfig | LSP configuration | Official LSP client config |
-| mason.nvim | Tool installer | Easy LSP/linter installation |
-| mason-lspconfig.nvim | Mason + LSP bridge | Automatic server setup |
-| mason-tool-installer.nvim | Tool auto-install | Ensures required tools |
-| nvim-cmp | Completion engine | Best-in-class completion |
-| cmp-nvim-lsp | LSP source | LSP-powered completions |
-| cmp-buffer | Buffer source | Text from current buffer |
-| cmp-path | Path source | Filesystem paths |
-| LuaSnip | Snippet engine | Modern snippet support |
-| cmp_luasnip | Snippet source | LuaSnip integration |
-| friendly-snippets | Snippet library | VSCode-style snippets |
-| lspkind.nvim | Completion icons | VSCode-like icons |
-| lazydev.nvim | Neovim Lua support | Neovim API completions |
-| fidget.nvim | LSP status | Progress notifications |
+| Plugin | Purpose |
+|--------|---------|
+| nvim-lspconfig | LSP configuration |
+| mason.nvim | Tool installer |
+| mason-lspconfig.nvim | Mason + LSP bridge |
+| mason-tool-installer.nvim | Tool auto-install |
+| blink.cmp | Completion engine |
+| LuaSnip | Snippet engine |
+| friendly-snippets | Snippet library |
+| lazydev.nvim | Neovim Lua API support |
+| fidget.nvim | LSP progress notifications |
 
 #### Syntax & Parsing
 
-| Plugin | Purpose | Rationale |
-|--------|---------|-----------|
-| nvim-treesitter | Syntax parsing | Modern syntax highlighting |
-| ts-comments.nvim | Smart comments | Context-aware commenting |
+| Plugin | Purpose |
+|--------|---------|
+| nvim-treesitter | Syntax parsing (21 parsers) |
+| ts-comments.nvim | Context-aware commenting |
+| Comment.nvim | Toggle comments |
 
 #### File Navigation
 
-| Plugin | Purpose | Rationale |
-|--------|---------|-----------|
-| telescope.nvim | Fuzzy finder | Best fuzzy finder experience |
-| telescope-fzf-native.nvim | FZF backend | Native performance |
-| telescope-frecency.nvim | Frecency | Smart file ordering |
-| oil.nvim | File explorer | Buffer-based directory editing |
+| Plugin | Purpose |
+|--------|---------|
+| telescope.nvim | Fuzzy finder |
+| telescope-fzf-native.nvim | Native FZF backend |
+| telescope-frecency.nvim | Smart file ordering |
+| telescope-ui-select.nvim | UI select integration |
+| oil.nvim | Buffer-based file explorer |
 
 #### Git Integration
 
-| Plugin | Purpose | Rationale |
-|--------|---------|-----------|
-| gitsigns.nvim | Git signs | In-buffer git status |
-| lazygit.nvim | Git UI | Full git interface |
-| pre-commit.nvim | Pre-commit hooks | Hook enforcement |
+| Plugin | Purpose |
+|--------|---------|
+| gitsigns.nvim | In-buffer git status |
+| pre-commit.nvim | Hook enforcement |
 
-#### AI Assistants
+#### AI
 
-| Plugin | Purpose | Rationale |
-|--------|---------|-----------|
-| claudecode.nvim | Claude Code | Architecture/complex tasks |
-| avante.nvim | AI assistant | Copilot-backed AI |
-| copilot.lua | GitHub Copilot | Inline completions |
+| Plugin | Purpose |
+|--------|---------|
+| claudecode.nvim | Claude Code integration |
 
 #### Formatting & Linting
 
-| Plugin | Purpose | Rationale |
-|--------|---------|-----------|
-| conform.nvim | Formatting | Unified formatter interface |
-| nvim-lint | Linting | Async linting |
+| Plugin | Purpose |
+|--------|---------|
+| conform.nvim | Unified formatter interface |
+| nvim-lint | Async linting |
 
-#### UI Enhancements
+#### UI
 
-| Plugin | Purpose | Rationale |
-|--------|---------|-----------|
-| tokyonight.nvim | Colorscheme | Custom dark theme |
-| lualine.nvim | Statusline | Mode-aware status |
-| bufferline.nvim | Buffer tabs | Tab-style buffers |
-| alpha-nvim | Dashboard | Startup screen |
-| noice.nvim | Modern UI | Better messages |
-| dressing.nvim | UI improvements | Better input/select |
-| indent-blankline.nvim | Indent guides | Visual indentation |
-| which-key.nvim | Keymap help | Discoverable keybinds |
+| Plugin | Purpose |
+|--------|---------|
+| tokyonight.nvim | Colorscheme |
+| lualine.nvim | Mode-aware statusline |
+| bufferline.nvim | Tab-style buffer line |
+| which-key.nvim | Keymap discovery |
+| snacks.nvim | Dashboard, indent guides, input UI, lazygit, notifications, terminal |
 
-#### Editing
+#### Editing & Utilities
 
-| Plugin | Purpose | Rationale |
-|--------|---------|-----------|
-| nvim-autopairs | Auto-pairing | Bracket/quote pairs |
-| Comment.nvim | Commenting | Toggle comments |
-| flash.nvim | Motion | Fast jumping |
-| vim-maximizer | Split maximize | Focus on one split |
-| mini.nvim | Text objects | Better a/i motions |
-
-#### Utilities
-
-| Plugin | Purpose | Rationale |
-|--------|---------|-----------|
-| trouble.nvim | Diagnostics | Diagnostic list view |
-| todo-comments.nvim | TODO tracking | Highlight/find TODOs |
-| grug-far.nvim | Search/replace | Project-wide replace |
-| persistence.nvim | Sessions | Auto-save/restore |
-| snacks.nvim | Terminal | Floating terminal |
-| guess-indent.nvim | Auto-indent | Detect indentation |
+| Plugin | Purpose |
+|--------|---------|
+| nvim-autopairs | Bracket/quote pairs |
+| flash.nvim | Fast jumping |
+| vim-maximizer | Split maximize |
+| mini.nvim | Better a/i text objects |
+| trouble.nvim | Diagnostic list view |
+| todo-comments.nvim | TODO highlighting |
+| grug-far.nvim | Project-wide search/replace |
+| persistence.nvim | Session auto-save/restore |
+| guess-indent.nvim | Auto-detect indentation |
+| nvim-dap + UI | Debugging (Go, Python, Lua, Bash) |
 
 ---
 
 ## AI Integration
 
-### Strategy: Division of Labor
+Claude Code is the sole AI integration. Copilot and Avante were removed to simplify the stack.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     AI Integration                          │
-├─────────────────────────────────────────────────────────────┤
-│  CLAUDE CODE (Primary)              │  COPILOT (Secondary)  │
-│  • Architecture decisions           │  • Inline completions │
-│  • Multi-file refactoring           │  • Quick suggestions  │
-│  • Complex problem solving          │  • Code snippets      │
-│  • Code review                      │                       │
-│  • Documentation                    │                       │
-├─────────────────────────────────────────────────────────────┤
-│  AVANTE (Exploration)                                       │
-│  • Rarely used, exploring capabilities                      │
-│  • Copilot backend for suggestions                          │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Claude Code Configuration
-
-**File**: `lua/custom/plugins/claudecode.lua`
-
-```lua
-opts = {
-  git_repo_cwd = true,           -- Use git root as cwd
-  terminal_provider = 'auto',     -- Auto-detect terminal
-  selection_tracking = {
-    enabled = true,
-    debounce_ms = 100,            -- 100ms debounce
-  },
-  diff_opts = {
-    auto_show = true,             -- Auto-show diffs
-  },
-}
-```
+**Plugin**: claudecode.nvim
 
 **Keymaps:**
 
@@ -318,21 +246,25 @@ opts = {
 
 ## LSP & Development Tooling
 
-### LSP Servers
+### LSP Servers (all enabled)
 
-**Currently Enabled:**
-
-| Server | Language | Notes |
-|--------|----------|-------|
-| lua_ls | Lua | Full config with callSnippet |
-
-**Available (commented, enable as needed):**
-
-- clangd (C/C++)
-- gopls (Go)
-- pyright (Python)
-- rust_analyzer (Rust)
-- ts_ls (TypeScript/JavaScript)
+| Server | Language |
+|--------|----------|
+| lua_ls | Lua (with callSnippet) |
+| ts_ls | TypeScript/JavaScript |
+| pyright | Python |
+| gopls | Go |
+| terraformls | Terraform |
+| bashls | Bash |
+| yamlls | YAML (with schemaStore) |
+| jsonls | JSON |
+| dockerls | Dockerfile |
+| rust_analyzer | Rust |
+| ansiblels | Ansible |
+| tailwindcss | Tailwind CSS |
+| eslint | ESLint |
+| html | HTML |
+| cssls | CSS |
 
 ### Formatters (conform.nvim)
 
@@ -342,11 +274,11 @@ opts = {
 | svelte, css, html, json, yaml | prettier |
 | markdown, graphql, liquid | prettier |
 | lua | stylua |
-| python | isort → black |
+| python | isort, black (sequential) |
 | terraform, tf | terraform_fmt |
 
 **Behavior:**
-- Format on save (sync, 1s timeout)
+- Format on save (sync, 2s timeout)
 - LSP fallback enabled
 - Manual: `<leader>mp`
 
@@ -357,29 +289,22 @@ opts = {
 | javascript, typescript, jsx, tsx, svelte | eslint_d |
 | python | pylint |
 
-**Triggers:** BufEnter, BufWritePost, InsertLeave
+**Triggers:** BufWritePost, InsertLeave
 
 ### Treesitter
 
-**Installed Parsers (10):**
+**Installed Parsers (21):**
 ```
-json, yaml, bash, lua, vim, markdown, markdown_inline,
-vimdoc, terraform, python
+bash, css, dockerfile, go, hcl, html, javascript, json, lua,
+markdown, markdown_inline, python, query, rust, terraform, toml,
+tsx, typescript, vim, vimdoc, yaml
 ```
-
-**Note:** Reduced to essential parsers for Infrastructure/DevOps workflow. Additional parsers install dynamically as needed.
 
 ### Debugging (nvim-dap)
 
 Located in `lua/kickstart/plugins/debug.lua`.
 
-**Supported Languages:**
-- Go (delve)
-- Python (debugpy)
-- Lua/Neovim (one-small-step-for-vimkind)
-- Bash (bash-debug-adapter)
-
-**Keybindings:**
+**Supported:** Go (delve), Python (debugpy), Lua (one-small-step-for-vimkind), Bash (bash-debug-adapter)
 
 | Key | Action |
 |-----|--------|
@@ -397,32 +322,30 @@ Located in `lua/kickstart/plugins/debug.lua`.
 
 ### Leader Key Groups
 
-| Prefix | Domain | Rationale |
-|--------|--------|-----------|
-| `<leader>c` | Claude Code | AI assistant operations |
-| `<leader>e` | Explorer | File tree operations |
-| `<leader>f` | Find | Telescope search operations |
-| `<leader>h` | Hunks | Git hunk operations |
-| `<leader>l` | Lint | Linting operations |
-| `<leader>m` | Make/Format | Code formatting |
-| `<leader>p` | Pre-commit | Git hooks |
-| `<leader>q` | Quickfix | Diagnostic list |
-| `<leader>s` | Split/Search | Window and search ops |
-| `<leader>t` | Toggle | Toggle features |
-| `<leader>w` | Workspace | Session management |
-| `<leader>x` | Trouble | Diagnostics/TODOs |
+| Prefix | Domain |
+|--------|--------|
+| `<leader>c` | Claude Code |
+| `<leader>f` | Find (Telescope) |
+| `<leader>h` | Git hunks |
+| `<leader>l` | Lint |
+| `<leader>m` | Format |
+| `<leader>p` | Pre-commit |
+| `<leader>q` | Quickfix |
+| `<leader>s` | Split/Search |
+| `<leader>t` | Toggle |
+| `<leader>w` | Workspace/Session |
+| `<leader>x` | Trouble (diagnostics) |
 
-### Complete Keymap Reference
-
-#### Global Keymaps (init.lua)
+### Global Keymaps (init.lua)
 
 | Key | Action | Mode |
 |-----|--------|------|
 | `<Esc>` | Clear search highlights | n |
 | `<leader>q` | Diagnostic quickfix | n |
 | `<Esc><Esc>` | Exit terminal mode | t |
+| `<C-h/j/k/l>` | Split navigation | n |
 
-#### LSP Keymaps (on attach)
+### LSP Keymaps (on attach)
 
 | Key | Action | Mode |
 |-----|--------|------|
@@ -437,23 +360,20 @@ Located in `lua/kickstart/plugins/debug.lua`.
 | `grt` | Type definition | n |
 | `<leader>th` | Toggle inlay hints | n |
 
-#### Telescope (`<leader>f*`)
+### Telescope (`<leader>f*`)
 
 | Key | Action |
 |-----|--------|
 | `<leader>ff` | Find files in cwd |
 | `<leader>fr` | Frecency (frequent files) |
 | `<leader>fo` | Old files (recent) |
-| `<leader>fs` | Live grep (search text) |
+| `<leader>fs` | Live grep |
 | `<leader>fc` | Grep word under cursor |
 | `<leader>ft` | Find TODOs |
 
-**Insert mode (Telescope picker):**
-- `<C-k>`: Previous result
-- `<C-j>`: Next result
-- `<C-q>`: Send to quickfix
+**Sensitive file exclusions:** `.env`, `.tfstate`, `.pem`, `.key` patterns are excluded from file search results.
 
-#### File Explorer (oil.nvim)
+### File Explorer (oil.nvim)
 
 | Key | Action |
 |-----|--------|
@@ -461,31 +381,25 @@ Located in `lua/kickstart/plugins/debug.lua`.
 | `<leader>-` | Open parent (floating) |
 | `<M-h>` | Open in split |
 
-#### Git Hunks (`<leader>h*`)
+### Git (`<leader>h*`, `<leader>lg`)
 
 | Key | Action | Mode |
 |-----|--------|------|
-| `]h` | Next hunk | n |
-| `[h` | Previous hunk | n |
+| `]h` / `[h` | Next/prev hunk | n |
 | `<leader>hs` | Stage hunk | n, v |
 | `<leader>hr` | Reset hunk | n, v |
 | `<leader>hS` | Stage buffer | n |
 | `<leader>hR` | Reset buffer | n |
 | `<leader>hu` | Undo stage hunk | n |
 | `<leader>hp` | Preview hunk | n |
-| `<leader>hb` | Blame line (full) | n |
+| `<leader>hb` | Blame line | n |
 | `<leader>hB` | Toggle line blame | n |
 | `<leader>hd` | Diff this | n |
 | `<leader>hD` | Diff this ~ | n |
-| `ih` | Select hunk (text object) | o, x |
+| `ih` | Select hunk | o, x |
+| `<leader>lg` | Open LazyGit | n |
 
-#### LazyGit
-
-| Key | Action |
-|-----|--------|
-| `<leader>lg` | Open LazyGit |
-
-#### Trouble (`<leader>x*`)
+### Trouble (`<leader>x*`)
 
 | Key | Action |
 |-----|--------|
@@ -494,34 +408,21 @@ Located in `lua/kickstart/plugins/debug.lua`.
 | `<leader>xq` | Quickfix list |
 | `<leader>xl` | Location list |
 
-#### TODO Navigation
-
-| Key | Action |
-|-----|--------|
-| `]t` | Next TODO |
-| `[t` | Previous TODO |
-
-#### Flash (Motion)
+### Other Keymaps
 
 | Key | Action | Mode |
 |-----|--------|------|
-| `s` | Flash jump | n, x, o |
-| `S` | Flash treesitter | n, x, o |
-
-#### Formatting & Linting
-
-| Key | Action | Mode |
-|-----|--------|------|
+| `s` / `S` | Flash jump / treesitter | n, x, o |
 | `<leader>mp` | Format file/range | n, v |
 | `<leader>l` | Trigger linting | n |
-
-#### Search & Replace
-
-| Key | Action | Mode |
-|-----|--------|------|
 | `<leader>sr` | Open grug-far | n, v |
+| `<leader>sm` | Maximize/minimize split | n |
+| `<leader>pc` | Run pre-commit | n |
+| `]t` / `[t` | Next/prev TODO | n |
+| `<C-space>` | Init/expand selection | n |
+| `<BS>` | Shrink selection | n |
 
-#### Session Management (`<leader>w*`)
+### Session (`<leader>w*`)
 
 | Key | Action |
 |-----|--------|
@@ -529,161 +430,35 @@ Located in `lua/kickstart/plugins/debug.lua`.
 | `<leader>ws` | Save session for cwd |
 | `<leader>wl` | Restore last session |
 
-#### Splits
-
-| Key | Action |
-|-----|--------|
-| `<leader>sm` | Maximize/minimize split |
-
-#### Pre-commit
-
-| Key | Action |
-|-----|--------|
-| `<leader>pc` | Run pre-commit (current file) |
-
-#### Claude Code (`<leader>c*`)
-
-| Key | Action | Mode |
-|-----|--------|------|
-| `<leader>cc` | Toggle Claude Code | n |
-| `<leader>cf` | Focus Claude Code | n |
-| `<leader>cm` | Select Model | n |
-| `<leader>cs` | Send Selection | v |
-| `<leader>ca` | Accept Changes | n |
-| `<leader>cd` | Reject Changes | n |
-
-#### Treesitter Selection
-
-| Key | Action |
-|-----|--------|
-| `<C-space>` | Init/expand selection |
-| `<BS>` | Shrink selection |
-
-### Known Keybinding Collisions
-
-#### Flash vs Telescope
-
-- **Status:** Resolved - Flash remapped to `s`/`S`, `<leader>f*` is now exclusively Telescope
-
-#### C-hjkl Conflicts
-
-- **Status:** Resolved - native split navigation via C-hjkl in init.lua
-- **Note:** oil.nvim disables C-hjkl within oil buffers to avoid conflicts
-
-#### LSP Default Overrides
-
-- Custom `gr*` mappings override some Neovim defaults
-- This is intentional for Telescope integration
-
 ---
 
 ## Git Workflow
 
-### Branch Naming Convention
-
-Use conventional prefixes:
+### Branch Naming
 
 | Prefix | Use Case |
 |--------|----------|
 | `feature/` | New functionality |
 | `fix/` | Bug fixes |
-| `chore/` | Maintenance tasks |
-| `docs/` | Documentation changes |
+| `chore/` | Maintenance |
+| `docs/` | Documentation |
 | `refactor/` | Code refactoring |
-| `test/` | Test additions/changes |
 
-**Examples:**
-- `feature/add-terraform-validation`
-- `fix/lsp-diagnostic-display`
-- `chore/update-plugins`
+### Commit Messages
 
-### Commit Message Format
-
-Use imperative mood without prefixes:
-
-```
-Add Terraform state file handling
-Fix LSP diagnostic underline for errors only
-Update plugin versions to latest stable
-Refactor completion source ordering
-```
-
-**Guidelines:**
-- Start with a verb (Add, Fix, Update, Remove, Refactor)
-- Keep first line under 72 characters
-- Body for additional context if needed
+Use imperative mood: `Add`, `Fix`, `Update`, `Remove`, `Refactor`. Keep first line under 72 characters.
 
 ### Protected Branches
 
-Pre-commit guards prevent direct commits on:
-
-- `main`
-- `master`
-- `prod`
-
-**Behavior:** Running `<leader>pc` on protected branches shows warning.
-
-### Git Keybindings Quick Reference
-
-| Key | Action |
-|-----|--------|
-| `<leader>lg` | Open LazyGit UI |
-| `<leader>hs` | Stage hunk |
-| `<leader>hS` | Stage buffer |
-| `<leader>hu` | Undo stage |
-| `<leader>hp` | Preview hunk |
-| `<leader>hb` | Blame line |
-| `<leader>pc` | Run pre-commit |
-| `]h` / `[h` | Navigate hunks |
+Pre-commit guards prevent direct commits on `main`, `master`, `prod`.
 
 ---
 
 ## Terraform Workflow
 
-### Module Navigation
-
-Use Telescope for navigating Terraform modules:
-
-1. `<leader>ff` - Find files (use `*.tf` filter mentally or type in picker)
-2. `<leader>fs` - Search for resource names, module references
-3. `<leader>fc` - Search word under cursor (useful for resource references)
-
-**Pattern:** Navigate from module calls → module definitions → resource implementations
-
-### Plan/Apply Integration
-
-LazyGit (`<leader>lg`) can be used for:
-- Reviewing terraform plan output files
-- Committing state-related documentation
-
-For terraform commands, use terminal:
-- snacks.nvim terminal (via Claude Code dependency)
-- Native terminal (`:terminal`)
-
-### HCL Formatting
-
-**Formatter:** `terraform_fmt`
-
-**Configuration:** (in `formatting.lua`)
-```lua
-terraform = { 'terraform_fmt' },
-tf = { 'terraform_fmt' },
-```
-
-**Behavior:**
-- Auto-format on save
-- Manual: `<leader>mp`
-
-### State File Handling
-
-**Best Practice:** Never commit state files.
-
-**gitignore patterns:**
-```
-*.tfstate
-*.tfstate.*
-.terraform/
-```
+- **Navigation**: `<leader>ff` for `.tf` files, `<leader>fs` for resource names, `<leader>fc` for word under cursor
+- **Formatting**: `terraform_fmt` on save (2s timeout) or manual `<leader>mp`
+- **State files**: Never commit. Excluded from Telescope via `file_ignore_patterns`.
 
 ---
 
@@ -691,273 +466,107 @@ tf = { 'terraform_fmt' },
 
 ### Modal Awareness
 
-**Critical Design Decision:** Statusline color is the primary mode indicator.
+Statusline color changes per mode (lualine.nvim):
 
-**lualine.lua** defines custom mode colors:
-
-| Mode | Color | Hex |
-|------|-------|-----|
-| Normal | Blue | #65D1FF |
-| Insert | Green | #3EFFDC |
-| Visual | Violet | #FF61EF |
-| Command | Yellow | #FFDA7B |
-| Replace | Red | #FF4A4A |
-| Inactive | Gray | #2c3043 |
-
-**Rationale:** No cursor shape changes or other indicators; statusline is sufficient.
+| Mode | Color |
+|------|-------|
+| Normal | Blue (#65D1FF) |
+| Insert | Green (#3EFFDC) |
+| Visual | Violet (#FF61EF) |
+| Command | Yellow (#FFDA7B) |
+| Replace | Red (#FF4A4A) |
 
 ### TokyoNight Customization
 
-**File:** `colorscheme.lua`
+Custom dark blue variant with background #011628.
 
-Custom dark blue variant:
+### Dashboard
 
-| Element | Color |
-|---------|-------|
-| Background | #011628 |
-| Background (dark) | #011423 |
-| Background (highlight) | #143652 |
-| Search | #0A64AC |
-| Visual | #275378 |
-| Foreground | #CBE0F0 |
-| Gutter | #627E97 |
-
-### Alpha Dashboard
-
-Personalized startup screen with:
-- macOS user's first name (via `dscl` lookup)
-- Quick action buttons (new file, explorer, find, session)
-- NEOVIM ASCII art header
+snacks.nvim dashboard with personalized greeting (macOS first name via `dscl`), NEOVIM ASCII art, and quick-action buttons.
 
 ### Diagnostic Display
 
-| Severity | Icon | Underline | Virtual Text |
-|----------|------|-----------|--------------|
-| ERROR | 󰅚 | Yes | Yes |
-| WARN | 󰀪 | No | Yes |
-| INFO | 󰋽 | No | Yes |
-| HINT | 󰌶 | No | Yes |
-
-**Rationale:** Only ERROR gets underline to reduce visual noise.
+| Severity | Underline | Virtual Text |
+|----------|-----------|--------------|
+| ERROR | Yes | Yes |
+| WARN | No | Yes |
+| INFO | No | Yes |
+| HINT | No | Yes |
 
 ---
 
 ## Session Management
 
-### Behavior
+**Plugin:** persistence.nvim (file: `auto-session.lua`)
 
-**Plugin:** persistence.nvim
-
-**Auto-restore:** Enabled on VimEnter when:
-- `vim.fn.argc() == 0` (no files specified on command line)
-
-**Session stores:**
-- buffers
-- curdir
-- tabpages
-- winsize
-
-### Keybindings
-
-| Key | Action |
-|-----|--------|
-| `<leader>wr` | Restore session for cwd |
-| `<leader>ws` | Save session for cwd |
-| `<leader>wl` | Restore last session |
-
-### Session Location
-
-```
-~/.local/state/nvim/sessions/
-```
+- Auto-restore on startup when no files specified
+- Stores: buffers, curdir, tabpages, winsize
+- Location: `~/.local/state/nvim/sessions/`
 
 ---
 
 ## Known Concerns
 
-### Plugin Conflicts
+### Navigation
 
-#### AI Plugins
+- oil.nvim disables C-hjkl within oil buffers to avoid conflicts with split navigation
+- Flash remapped to `s`/`S` to avoid collision with `<leader>f*` (Telescope)
 
-- **Issue:** Claude Code, Copilot, and Avante can potentially compete
-- **Current Status:** Managed by using each for different purposes
-- **Monitoring:** Watch for completion interference
+### LSP
 
-#### Navigation Plugins
-
-- **Status:** Resolved - using oil.nvim as sole file explorer
-- **Rationale:** Telescope + oil.nvim is sufficient for Infrastructure/DevOps workflow
-
-#### LSP-Related
-
-- **Issue:** Multiple plugins touch LSP (nvim-cmp, conform, lint)
-- **Current Status:** Working but complex
-- **Monitoring:** Watch for capability conflicts
-
-### Keybinding Collisions
-
-#### Flash vs Telescope
-
-- **Status:** Resolved - Flash remapped to `s`/`S`
-
-#### C-hjkl Navigation
-
-- **Status:** Resolved - native split navigation via C-hjkl in init.lua
-- **Note:** oil.nvim disables C-hjkl within oil buffers to avoid conflicts
-
-#### LSP Overrides
-
-- **Issue:** Custom `gr*` mappings override defaults
-- **Status:** Intentional for Telescope integration
+- Custom `gr*` mappings override some Neovim defaults (intentional for Telescope integration)
 
 ### Performance
 
-- **Current Status:** Acceptable
-- **Strategy:** Prevent regression through lazy loading
-- **Monitoring:** Watch startup time with `:Lazy profile`
+- Strategy: lazy loading with event-based triggers
+- Monitor with `:Lazy profile`
+- snacks.nvim loads eagerly (`priority = 1000, lazy = false`) for dashboard rendering
 
 ---
 
 ## Cleanup Log
 
-The following cleanup items have been completed:
-
-| Item | Status | Action Taken |
-|------|--------|--------------|
-| hardtime.nvim | ✅ Removed | Deleted plugin file |
-| tmux.nvim | ✅ Removed | Deleted plugin file, added native C-hjkl split nav |
-| nvim-tree.lua | ✅ Removed | Deleted plugin file, using oil.nvim instead |
-| nvim-ts-autotag | ✅ Removed | Removed from treesitter dependencies |
-| Trouble TODO binding | ✅ Removed | Removed `<leader>xt`, use `<leader>ft` instead |
-| Treesitter parsers | ✅ Reduced | 22 → 10 essential parsers |
-| snacks.nvim | ✅ Optimized | Changed to lazy loading, removed priority=1000 |
-| Flash keybinding | ✅ Remapped | Changed `<leader>f` to `s`, `<leader>F` to `S` |
-| nvim-dap | ✅ Enabled | Added Go, Python, Lua, Bash debugging support |
+| Phase | Changes |
+|-------|---------|
+| Phase 1 | Removed hardtime.nvim, tmux.nvim, nvim-tree, nvim-ts-autotag. Reduced treesitter to 10 parsers. Remapped Flash to s/S. |
+| Phase 2 | Removed Avante + Copilot (ai.lua deleted). Replaced nvim-cmp with blink.cmp. |
+| Phase 3 | Consolidated 5 plugins into snacks.nvim (alpha, indent-blankline, dressing, lazygit, noice). Expanded treesitter to 21 parsers. |
+| Phase 4 | Added LSP servers (ts_ls, pyright, gopls, terraformls, bashls, yamlls, jsonls, dockerls, rust_analyzer, ansiblels, tailwindcss, eslint, html, cssls). Added formatters and linters. |
+| Phase 5 | Claude Code integration (claudecode.nvim). |
+| Phase 6 | Removed Kickstart header and tutorial comments from init.lua. Renamed augroups from kickstart-* to config-*. Fixed oil.nvim global function. Removed BufEnter from lint triggers. Increased format timeout to 2s. Added Telescope file_ignore_patterns. Deferred bufferline loading. Fixed guess-indent.nvim setup. |
 
 ---
 
 ## Maintenance
 
-### Update Strategy
+### Update Process
 
-**Frequency:** Regular updates
-
-**Process:**
 1. Run `:Lazy update`
-2. Check for breaking changes in `:Lazy log`
-3. Test critical workflows (LSP, completion, formatting)
+2. Check `:Lazy log` for breaking changes
+3. Test: LSP, completion, formatting, Telescope
 4. Commit `lazy-lock.json` if stable
 
-### Testing Strategy
+### Testing
 
-Before committing config changes:
+1. **Headless check:** `nvim --headless -c "lua print('OK')" -c "qa!"`
+2. **Startup profile:** `:Lazy profile`
+3. **LSP:** Open a file, verify `:LspInfo`, test completion and formatting
+4. **Keybindings:** `<leader>ff`, `-`, `<leader>cc`, `grr`
 
-1. **Syntax Check:**
-   ```bash
-   nvim --headless -c "luafile init.lua" -c "q"
-   ```
-
-2. **Plugin Load Test:**
-   ```bash
-   nvim --headless -c "Lazy" -c "q"
-   ```
-
-3. **Startup Profile:**
-   ```
-   :Lazy profile
-   ```
-
-4. **LSP Test:**
-   - Open a Lua file
-   - Verify `lua_ls` attaches (`:LspInfo`)
-   - Test completion (`<C-Space>`)
-   - Test formatting (`<leader>mp`)
-
-5. **Keybinding Test:**
-   - `<leader>ff` - Telescope files
-   - `-` - oil.nvim (file explorer)
-   - `<leader>cc` - Claude Code
-   - `grr` - LSP references
-
-### Backup & Recovery
-
-#### Backup
+### Recovery
 
 ```bash
-# Full config backup
-cp -r ~/.config/nvim ~/.config/nvim.backup.$(date +%Y%m%d)
+# Disable custom plugins
+mv ~/.config/nvim/lua/custom/plugins ~/.config/nvim/lua/custom/plugins.disabled
 
-# Just lock file (for plugin versions)
-cp ~/.config/nvim/lazy-lock.json ~/nvim-lazy-lock.backup.json
-```
+# Full reset
+rm -rf ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
 
-#### Recovery from Broken Config
-
-1. **Quick fix - disable custom plugins:**
-   ```bash
-   mv ~/.config/nvim/lua/custom/plugins ~/.config/nvim/lua/custom/plugins.disabled
-   ```
-
-2. **Full reset:**
-   ```bash
-   rm -rf ~/.local/share/nvim    # Plugin installations
-   rm -rf ~/.local/state/nvim    # Sessions, undo history
-   rm -rf ~/.cache/nvim          # Caches
-   ```
-
-3. **Restore from backup:**
-   ```bash
-   rm -rf ~/.config/nvim
-   cp -r ~/.config/nvim.backup.YYYYMMDD ~/.config/nvim
-   ```
-
-#### Plugin Lock Restoration
-
-```bash
-# Restore specific plugin versions
-cp ~/nvim-lazy-lock.backup.json ~/.config/nvim/lazy-lock.json
+# Restore plugin versions
+cp backup-lazy-lock.json ~/.config/nvim/lazy-lock.json
 nvim --headless -c "Lazy restore" -c "q"
 ```
 
 ---
 
-## Learning Resources
-
-### Neovim
-
-- [Neovim Documentation](https://neovim.io/doc/)
-- [Lua Guide](https://neovim.io/doc/user/lua-guide.html)
-- [Learn X in Y Minutes: Lua](https://learnxinyminutes.com/docs/lua/)
-
-### Plugin Documentation
-
-| Plugin | Documentation |
-|--------|---------------|
-| lazy.nvim | [GitHub](https://github.com/folke/lazy.nvim) |
-| nvim-lspconfig | [GitHub](https://github.com/neovim/nvim-lspconfig) |
-| nvim-cmp | [GitHub](https://github.com/hrsh7th/nvim-cmp) |
-| telescope.nvim | [GitHub](https://github.com/nvim-telescope/telescope.nvim) |
-| nvim-treesitter | [GitHub](https://github.com/nvim-treesitter/nvim-treesitter) |
-| gitsigns.nvim | [GitHub](https://github.com/lewis6991/gitsigns.nvim) |
-| conform.nvim | [GitHub](https://github.com/stevearc/conform.nvim) |
-| trouble.nvim | [GitHub](https://github.com/folke/trouble.nvim) |
-| claudecode.nvim | [GitHub](https://github.com/coder/claudecode.nvim) |
-| mason.nvim | [GitHub](https://github.com/mason-org/mason.nvim) |
-
-### LSP Servers
-
-- [lua_ls (Lua)](https://luals.github.io/)
-- [pyright (Python)](https://github.com/microsoft/pyright)
-- [terraform-ls](https://github.com/hashicorp/terraform-ls)
-
-### Formatters & Linters
-
-- [stylua](https://github.com/JohnnyMorganz/StyLua)
-- [prettier](https://prettier.io/)
-- [black](https://black.readthedocs.io/)
-- [eslint](https://eslint.org/)
-
----
-
-*Last updated: Document creation*
-*Configuration version: ~55 plugins via lazy.nvim*
+*Last updated: Phase 6 cleanup complete*
