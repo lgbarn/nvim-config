@@ -489,7 +489,7 @@ require('lazy').setup({
         yamlls = {
           settings = {
             yaml = {
-              schemaStore = { enable = true, url = 'https://www.schemastore.org/api/json/catalog.json' },
+              schemaStore = { enable = true },
               validate = true,
               format = { enable = true },
             },
