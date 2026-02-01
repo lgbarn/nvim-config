@@ -6,7 +6,7 @@ return {
     { 'nvim-telescope/telescope-fzf-native.nvim', build = 'make' },
     'nvim-tree/nvim-web-devicons',
     'folke/todo-comments.nvim',
-    'nvim-telescope/telescope-frecency.nvim', -- Add this line
+    'nvim-telescope/telescope-frecency.nvim',
     'nvim-telescope/telescope-ui-select.nvim',
   },
   config = function()
@@ -15,32 +15,39 @@ return {
     telescope.setup {
       defaults = {
         path_display = { 'smart' },
+        file_ignore_patterns = {
+          '%.env$',
+          '%.env%.',
+          '%.tfstate$',
+          '%.tfstate%.',
+          '%.pem$',
+          '%.key$',
+        },
         mappings = {
           i = {
-            ['<C-k>'] = actions.move_selection_previous, -- move to prev result
-            ['<C-j>'] = actions.move_selection_next, -- move to next result
+            ['<C-k>'] = actions.move_selection_previous,
+            ['<C-j>'] = actions.move_selection_next,
             ['<C-q>'] = actions.send_selected_to_qflist + actions.open_qflist,
           },
         },
       },
       extensions = {
         frecency = {
-          show_scores = true, -- Show frecency scores
-          show_unindexed = true, -- Show files not yet indexed
-          ignore_patterns = { '*.git/*', '*/tmp/*' }, -- Ignore certain patterns
-          disable_devicons = false, -- Keep file icons
+          show_scores = true,
+          show_unindexed = true,
+          ignore_patterns = { '*.git/*', '*/tmp/*' },
+          disable_devicons = false,
         },
       },
     }
     telescope.load_extension 'fzf'
-    telescope.load_extension 'frecency' -- Add this line
+    telescope.load_extension 'frecency'
     telescope.load_extension 'ui-select'
 
-    -- set keymaps
-    local keymap = vim.keymap -- for conciseness
+    local keymap = vim.keymap
     keymap.set('n', '<leader>ff', '<cmd>Telescope find_files<cr>', { desc = 'Fuzzy find files in cwd' })
-    keymap.set('n', '<leader>fr', '<cmd>Telescope frecency<cr>', { desc = 'Fuzzy find frequent files' }) -- Modified this line
-    keymap.set('n', '<leader>fo', '<cmd>Telescope oldfiles<cr>', { desc = 'Fuzzy find recent files' }) -- Added this for old functionality
+    keymap.set('n', '<leader>fr', '<cmd>Telescope frecency<cr>', { desc = 'Fuzzy find frequent files' })
+    keymap.set('n', '<leader>fo', '<cmd>Telescope oldfiles<cr>', { desc = 'Fuzzy find recent files' })
     keymap.set('n', '<leader>fs', '<cmd>Telescope live_grep<cr>', { desc = 'Find string in cwd' })
     keymap.set('n', '<leader>fc', '<cmd>Telescope grep_string<cr>', { desc = 'Find string under cursor in cwd' })
     keymap.set('n', '<leader>ft', '<cmd>TodoTelescope<cr>', { desc = 'Find todos' })
