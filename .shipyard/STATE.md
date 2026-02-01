@@ -1,9 +1,9 @@
 # Shipyard State
 
-**Last Updated:** 2026-02-01T18:15:00Z
-**Current Phase:** 6
-**Current Position:** Phase 6 complete — all phases done
-**Status:** complete
+**Last Updated:** 2026-02-01T18:30:00Z
+**Current Phase:** N/A
+**Current Position:** Milestone shipped
+**Status:** shipped
 
 ## History
 
@@ -24,3 +24,4 @@
 - [2026-02-01T17:45:00Z] Phase 6 planned (PLAN-6.1, PLAN-6.2, PLAN-6.3)
 - [2026-02-01T18:15:00Z] Phase 6 build complete — init.lua cleaned, plugin files fixed, SPEC.md rewritten, all gates passed
 - [2026-02-01T18:15:00Z] All 6 phases complete — project ready to ship
+- [2026-02-01T18:30:00Z] Milestone shipped — preserved on main
