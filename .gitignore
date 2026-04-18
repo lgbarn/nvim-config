@@ -5,3 +5,18 @@ nvim
 
 spell/
 lazy-lock.json
+
+# Home Manager activation backups
+*.before-hm
+
+# Serena MCP local data
+.serena/
+
+# Shipyard runtime state (PROJECT/ROADMAP/etc. remain tracked)
+.shipyard/HISTORY.md
+.shipyard/STATE.json
+
+# Shipyard scratch output at repo root
+AUDIT-Phase-*.md
+SUMMARY.md
+VERIFICATION.md
