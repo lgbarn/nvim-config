@@ -1,5 +1,6 @@
 return {
   'nvim-treesitter/nvim-treesitter',
+  branch = 'master', -- This configuration uses the legacy configs API.
   event = { 'BufReadPre', 'BufNewFile' },
   build = ':TSUpdate',
   config = function()
