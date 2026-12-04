@@ -273,6 +273,8 @@ require('lazy').setup({
 
   { import = 'custom.plugins' },
 }, {
+  -- No plugins need luarocks; disable it so :checkhealth stays clean
+  rocks = { enabled = false },
   ui = {
     icons = vim.g.have_nerd_font and {} or {
       cmd = '⌘',
